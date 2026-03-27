@@ -1,0 +1,28 @@
+{
+  "name": "freelance-escrow",
+  "version": "1.0.0",
+  "description": "Decentralized freelancer escrow system on Ethereum with arbiter mediation",
+  "scripts": {
+    "compile":      "npx hardhat compile",
+    "test":         "npx hardhat test",
+    "test:verbose": "npx hardhat test --verbose",
+    "node":         "npx hardhat node",
+    "deploy:local": "npx hardhat run scripts/deploy.js --network localhost",
+    "deploy:sepolia":"npx hardhat run scripts/deploy.js --network sepolia",
+    "verify":       "npx hardhat run scripts/verify.js --network sepolia",
+    "clean":        "npx hardhat clean",
+    "coverage":     "npx hardhat coverage"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "hardhat": "^2.19.0",
+    "chai": "^4.3.10",
+    "ethers": "^6.9.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.3.1"
+  },
+  "keywords": ["ethereum", "solidity", "escrow", "hardhat", "web3"],
+  "author": "Capstone Project",
+  "license": "MIT"
+}

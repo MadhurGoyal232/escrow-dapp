@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FreelanceEscrow — Decentralized Payment System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+<!-- ── Navigation ─────────────────────────────── -->
+<nav>
+  <div class="container nav-inner">
+    <a href="#" class="logo">freelance<span>escrow</span></a>
+    <div class="nav-right">
+      <span id="networkBadge" class="network-badge hidden">Sepolia</span>
+      <button id="connectBtn" onclick="connectWallet()">
+        <span class="dot" id="walletDot"></span>
+        <span id="walletText">Connect MetaMask</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Hero ───────────────────────────────────── -->
+<section class="hero">
+  <div class="container">
+    <div class="badge">⬡ Ethereum · Sepolia Testnet · Solidity 0.8.19</div>
+    <h1>Trustless <em>escrow</em> for<br><strong>freelancers</strong></h1>
+    <p>Smart contract holds payment. Arbiter resolves disputes. No middlemen.</p>
+
+    <div class="stats">
+      <div class="stat-card"><div class="val">100%</div><div class="lbl">On-chain</div></div>
+      <div class="stat-card"><div class="val">3-party</div><div class="lbl">Client · Freelancer · Arbiter</div></div>
+      <div class="stat-card"><div class="val">ETH</div><div class="lbl">Sepolia testnet</div></div>
+      <div class="stat-card"><div class="val">5</div><div class="lbl">State transitions</div></div>
+    </div>
+  </div>
+</section>
+
+<main class="container">
+
+  <!-- ── TABS ──────────────────────────────────── -->
+  <div class="tabs">
+    <button class="tab active" data-tab="deploy">Deploy New Escrow</button>
+    <button class="tab"        data-tab="interact">Interact</button>
+    <button class="tab"        data-tab="audit">Audit Trail</button>
+    <button class="tab"        data-tab="dispute">Dispute / Arbiter</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!--  TAB 1 — DEPLOY                            -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="tab-deploy" class="tab-panel active">
+    <div class="two-col">
+
+      <!-- Deploy form -->
+      <div class="card">
+        <div class="card-title"><div class="card-icon ci-purple">🚀</div>Create New Escrow Job</div>
+        <div class="form-row">
+          <label>Freelancer Wallet Address</label>
+          <input type="text" id="d-freelancer" placeholder="0x... freelancer MetaMask address"/>
+        </div>
+        <div class="form-row">
+          <label>Arbiter Wallet Address <span class="hint">(trusted mediator)</span></label>
+          <input type="text" id="d-arbiter" placeholder="0x... arbiter MetaMask address"/>
+        </div>
+        <div class="form-row">
+          <label>Job Title</label>
+          <input type="text" id="d-title" placeholder="e.g. Build portfolio website"/>
+        </div>
+        <div class="form-row">
+          <label>Job Description</label>
+          <textarea id="d-desc" rows="2" placeholder="Describe the work to be done..."></textarea>
+        </div>
+        <div class="form-row two-inputs">
+          <div>
+            <label>Amount (ETH)</label>
+            <input type="number" id="d-amount" step="0.001" placeholder="0.05"/>
+          </div>
+          <div>
+            <label>Deadline (days)</label>
+            <input type="number" id="d-days" value="7" min="1" max="365"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Arbiter Fee % <span class="hint">(charged only if dispute occurs, max 10%)</span></label>
+          <input type="number" id="d-fee" value="5" min="0" max="10"/>
+        </div>
+        <button class="btn btn-primary" onclick="deployContract()">🔐 Deploy Escrow Contract</button>
+      </div>
+
+      <!-- How it works -->
+      <div>
+        <div class="card info-card">
+          <div class="card-title"><div class="card-icon ci-teal">ℹ</div>Three-Party Escrow</div>
+          <div class="role-list">
+            <div class="role">
+              <div class="role-badge client">Client</div>
+              <p>Deploys contract, deposits ETH, confirms work or requests refund. Can raise a dispute.</p>
+            </div>
+            <div class="role">
+              <div class="role-badge freelancer">Freelancer</div>
+              <p>Does the work, submits a delivery note on-chain. Can raise a dispute if unpaid.</p>
+            </div>
+            <div class="role">
+              <div class="role-badge arbiter">Arbiter</div>
+              <p>Trusted mediator. If there's a dispute, they split the funds and earn their fee.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Deployed result -->
+        <div id="deployResult" class="card success-card hidden">
+          <div class="card-title"><div class="card-icon ci-teal">✅</div>Contract Deployed!</div>
+          <div class="form-row">
+            <label>Contract Address (save this!)</label>
+            <div class="copy-row">
+              <input type="text" id="deployedAddr" readonly/>
+              <button class="btn-copy" onclick="copyAddr()">Copy</button>
+            </div>
+          </div>
+          <p class="hint-p">Share this address with your freelancer and arbiter. They need it to interact with the escrow.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!--  TAB 2 — INTERACT                          -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="tab-interact" class="tab-panel">
+    <div class="card">
+      <div class="card-title"><div class="card-icon ci-purple">🔍</div>Load Contract</div>
+      <div class="addr-row">
+        <input type="text" id="loadAddr" placeholder="Paste deployed contract address (0x...)"/>
+        <button class="btn btn-primary" onclick="loadContract()" style="width:auto;margin-top:0">Load</button>
+      </div>
+    </div>
+
+    <!-- Status panel (shown after load) -->
+    <div id="statusPanel" class="hidden">
+      <div class="card">
+        <div class="status-header">
+          <span class="card-title" style="margin:0"><div class="card-icon ci-teal" style="display:inline-flex">📋</div>Escrow Status</span>
+          <span id="stateBadge" class="state-badge">—</span>
+        </div>
+        <div class="status-grid">
+          <div class="si"><div class="sk">Job title</div><div class="sv" id="si-title">—</div></div>
+          <div class="si"><div class="sk">Amount locked</div><div class="sv" id="si-amount">—</div></div>
+          <div class="si"><div class="sk">Client</div><div class="sv addr" id="si-client">—</div></div>
+          <div class="si"><div class="sk">Freelancer</div><div class="sv addr" id="si-freelancer">—</div></div>
+          <div class="si"><div class="sk">Arbiter</div><div class="sv addr" id="si-arbiter">—</div></div>
+          <div class="si"><div class="sk">Deadline</div><div class="sv" id="si-deadline">—</div></div>
+          <div class="si"><div class="sk">Arbiter fee</div><div class="sv" id="si-fee">—</div></div>
+          <div class="si"><div class="sk">Paused</div><div class="sv" id="si-paused">—</div></div>
+        </div>
+        <div id="workNoteRow" class="work-note hidden">
+          <div class="sk">Work submitted by freelancer</div>
+          <div class="sv" id="si-worknote">—</div>
+        </div>
+      </div>
+
+      <!-- Action cards -->
+      <div class="action-grid">
+        <div class="card action-card">
+          <div class="action-label client-label">Client</div>
+          <h4>Confirm Work</h4>
+          <p>Approve the work → full ETH released to freelancer immediately.</p>
+          <button class="btn btn-success" onclick="confirmWork()">✅ Confirm & Release</button>
+        </div>
+        <div class="card action-card">
+          <div class="action-label client-label">Client</div>
+          <h4>Request Refund</h4>
+          <p>Work not done satisfactorily → ETH returned to client.</p>
+          <button class="btn btn-danger" onclick="requestRefund()">↩ Request Refund</button>
+        </div>
+        <div class="card action-card">
+          <div class="action-label freelancer-label">Freelancer</div>
+          <h4>Submit Work</h4>
+          <p>Record your delivery note or IPFS hash on-chain as proof.</p>
+          <button class="btn btn-accent" onclick="submitWork()">📤 Submit Work Note</button>
+        </div>
+        <div class="card action-card">
+          <div class="action-label client-label">Client</div>
+          <h4>Extend Deadline</h4>
+          <p>Add more days to the deadline if more time is needed.</p>
+          <button class="btn btn-warn" onclick="extendDeadline()">⏱ Extend Deadline</button>
+        </div>
+        <div class="card action-card">
+          <div class="action-label both-label">Either party</div>
+          <h4>Claim After Deadline</h4>
+          <p>If deadline passed with no action, refund is triggered.</p>
+          <button class="btn btn-warn" onclick="claimAfterDeadline()">⏰ Claim Expired</button>
+        </div>
+        <div class="card action-card">
+          <div class="action-label refresh-label">Status</div>
+          <h4>Refresh</h4>
+          <p>Reload contract status and milestone info from blockchain.</p>
+          <button class="btn btn-neutral" onclick="refreshStatus()">🔄 Refresh Status</button>
+        </div>
+      </div>
+
+      <!-- Milestones -->
+      <div class="card">
+        <div class="card-title"><div class="card-icon ci-purple">🏁</div>Milestones</div>
+        <div id="milestoneList"></div>
+        <div class="milestone-add">
+          <input type="text"   id="ms-desc"   placeholder="Milestone description (e.g. Design mockup)"/>
+          <input type="number" id="ms-amount" placeholder="ETH amount (e.g. 0.02)" step="0.001"/>
+          <button class="btn btn-primary" onclick="addMilestone()" style="width:auto">+ Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!--  TAB 3 — AUDIT TRAIL                       -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="tab-audit" class="tab-panel">
+    <div class="card">
+      <div class="card-title"><div class="card-icon ci-teal">📜</div>On-Chain Audit Trail</div>
+      <p class="section-desc">Every action ever taken on this contract is permanently recorded on the Ethereum blockchain. This is the full history.</p>
+      <div class="addr-row" style="margin-bottom:16px">
+        <input type="text" id="auditAddr" placeholder="Contract address to audit (0x...)"/>
+        <button class="btn btn-primary" onclick="loadAuditTrail()" style="width:auto;margin-top:0">Load History</button>
+      </div>
+      <div id="auditTrail">
+        <div class="audit-empty">Load a contract to see its full history</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!--  TAB 4 — DISPUTE / ARBITER                 -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="tab-dispute" class="tab-panel">
+    <div class="two-col">
+
+      <!-- Raise dispute -->
+      <div class="card">
+        <div class="card-title"><div class="card-icon ci-warn">⚠</div>Raise a Dispute</div>
+        <p class="section-desc">Either the client or freelancer can raise a dispute. Once raised, only the arbiter can unlock the funds.</p>
+        <div class="form-row">
+          <label>Reason for dispute</label>
+          <textarea id="disputeReason" rows="3" placeholder="Explain the problem clearly..."></textarea>
+        </div>
+        <button class="btn btn-danger" onclick="raiseDispute()">⚡ Raise Dispute</button>
+      </div>
+
+      <!-- Arbiter panel -->
+      <div class="card">
+        <div class="card-title"><div class="card-icon ci-teal">⚖</div>Arbiter Ruling</div>
+        <p class="section-desc">Only the arbiter can call this. Set how much % the freelancer receives. The remaining % goes to the client. Arbiter fee is taken first.</p>
+
+        <div id="disputeInfo" class="dispute-info hidden">
+          <div class="sk">Dispute raised by</div><div class="sv addr" id="di-by">—</div>
+          <div class="sk" style="margin-top:8px">Reason</div><div class="sv" id="di-reason">—</div>
+          <div class="sk" style="margin-top:8px">Raised at</div><div class="sv" id="di-at">—</div>
+        </div>
+
+        <div class="form-row" style="margin-top:16px">
+          <label>Freelancer receives <span id="pctLabel">50</span>% — Client receives <span id="pctClientLabel">50</span>%</label>
+          <input type="range" id="freelancerPct" min="0" max="100" value="50"
+            oninput="document.getElementById('pctLabel').textContent=this.value; document.getElementById('pctClientLabel').textContent=100-this.value"/>
+        </div>
+        <div class="form-row">
+          <label>Arbiter's ruling explanation</label>
+          <textarea id="arbiterRuling" rows="3" placeholder="Explain your decision clearly..."></textarea>
+        </div>
+        <button class="btn btn-accent" onclick="arbiterDecide()">⚖ Submit Ruling</button>
+        <div class="arbiter-tools">
+          <button class="btn btn-warn"   onclick="pauseContract()"  >🔒 Emergency Pause</button>
+          <button class="btn btn-neutral" onclick="unpauseContract()">🔓 Unpause</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Transaction log ──────────────────────── -->
+  <div class="card log-card">
+    <div class="log-header">
+      <span style="font-weight:500;font-size:14px">Transaction log</span>
+      <button class="btn-clear" onclick="clearLog()">Clear</button>
+    </div>
+    <div id="txLog"><div class="log-empty">No transactions yet</div></div>
+  </div>
+
+</main>
+
+<!-- ── Footer ─────────────────────────────────── -->
+<footer>
+  <div class="container">
+    <p>FreelanceEscrow · Capstone Project · Ethereum Sepolia Testnet</p>
+    <p>Solidity · Remix IDE · MetaMask · ethers.js · Hardhat</p>
+  </div>
+</footer>
+
+<div id="toast"></div>
+
+<!-- ethers.js v5 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<script src="js/abi.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
